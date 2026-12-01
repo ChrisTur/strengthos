@@ -966,17 +966,53 @@ select.hist-select:focus{outline:none;border-color:var(--accent)}
 }
 
 /* ── Auth screen ────────────────────────────────────────────────────────────── */
-#auth-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999}
-.auth-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:32px 28px;width:340px;max-width:calc(100vw - 32px)}
-.auth-logo{font-size:22px;font-weight:800;color:var(--accent);text-align:center;margin-bottom:24px;letter-spacing:-0.5px}
-.auth-tabs{display:flex;background:var(--bg3);border-radius:8px;padding:3px;margin-bottom:20px;gap:3px}
-.auth-tab{flex:1;padding:7px;font-size:13px;font-weight:600;background:none;border:none;border-radius:6px;cursor:pointer;color:var(--text2);transition:background .15s,color .15s}
-.auth-tab.active{background:var(--accent);color:#fff}
-.auth-input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:10px 12px;font-size:14px;color:var(--text);margin-bottom:10px;outline:none;transition:border-color .15s;font-family:inherit}
-.auth-input:focus{border-color:var(--accent)}
-.auth-error{font-size:12px;color:var(--red);margin-bottom:8px;text-align:center}
-.auth-btn{width:100%;padding:11px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-top:4px;transition:opacity .15s}
-.auth-btn:disabled{opacity:0.55;cursor:not-allowed}
+/* ── Sign-in screen ──────────────────────────────────────────────────────────
+   Uses the strengthOS redesign palette (spec §4) ahead of the rest of the app:
+   dark navy, lime accent. Fixed colours, so it looks the same in light mode. */
+#auth-screen{
+  --so-bg:#0E1020;--so-surface:#1A1D33;--so-surface-alt:#14172A;--so-track:#2C3050;
+  --so-text:#F3F4FA;--so-muted:#A3A8C3;--so-accent:#C6F432;--so-rival:#FF8A5B;
+  position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:radial-gradient(120% 60% at 50% 0%,#1d2246 0%,var(--so-bg) 60%);color:var(--so-text)}
+.auth-card{width:360px;max-width:100%;padding:36px 24px 28px;background:var(--so-surface);border:1px solid var(--so-track);
+  border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.45);text-align:center}
+.auth-wordmark{margin:0 0 8px;font-size:34px;font-weight:800;letter-spacing:-1px;color:var(--so-text)}
+.auth-wordmark span{color:var(--so-accent)}
+.auth-pitch{margin:0 0 28px;font-size:15px;color:var(--so-muted)}
+.auth-note{margin:-12px 0 18px;padding:10px 12px;border-radius:12px;background:var(--so-surface-alt);font-size:13px;color:var(--so-text)}
+#auth-providers{display:flex;flex-direction:column;align-items:center;gap:12px}
+.auth-google{width:100%;min-height:44px;display:flex;justify-content:center;align-items:center}
+.auth-provider-error{font-size:13px;color:var(--so-muted)}
+.auth-link-btn:focus-visible,.auth-btn:focus-visible{outline:2px solid var(--so-accent,var(--accent));outline-offset:2px}
+.auth-error{margin-top:14px;font-size:13px;color:var(--so-rival)}
+.auth-link-btn{margin-top:22px;min-height:44px;padding:0 8px;background:none;border:none;color:var(--so-muted);
+  font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.auth-link-btn:hover{color:var(--so-text)}
+#auth-password-form{margin-top:8px;text-align:left}
+.auth-input{width:100%;height:48px;margin-bottom:10px;padding:0 14px;border-radius:12px;border:1px solid var(--so-track);
+  background:var(--so-surface-alt);color:var(--so-text);font-size:15px;font-family:inherit;outline:none;transition:border-color .15s}
+.auth-input::placeholder{color:var(--so-muted)}
+.auth-input:focus{border-color:var(--so-accent)}
+.auth-btn{width:100%;height:52px;margin-top:4px;border:none;border-radius:999px;background:var(--so-accent);color:var(--so-bg);
+  font-size:16px;font-weight:700;cursor:pointer;transition:opacity .15s}
+.auth-btn:disabled{opacity:.55;cursor:not-allowed}
+#auth-screen.auth-busy .auth-card{opacity:.6;pointer-events:none}
+
+/* ── Account modal ── */
+.account-intro{font-size:13px;color:var(--text2);margin:-6px 0 12px}
+.account-method{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 0;border-bottom:1px solid var(--border)}
+.account-method-name{font-size:14px;font-weight:600}
+.account-method-status{font-size:12px;color:var(--text2);text-align:right;overflow-wrap:anywhere}
+.account-method-status.linked{color:var(--green)}
+.account-link-google{min-height:40px;display:flex;align-items:center}
+.account-loading{font-size:13px;color:var(--text2);padding:8px 0}
+.account-error{font-size:12px;color:var(--red);margin-top:10px}
+.account-danger{margin:18px 0 14px;padding:12px;border:1px solid var(--red);border-radius:var(--radius-sm);background:var(--red-bg)}
+.account-danger-title{font-size:13px;font-weight:700;color:var(--red);margin-bottom:4px}
+.account-danger p{font-size:12px;color:var(--text2);margin:0 0 10px}
+.account-danger .modal-input{margin-bottom:8px}
+.account-delete-btn{background:var(--red);border-color:var(--red);color:#fff}
+.account-delete-btn:disabled{opacity:.45;cursor:not-allowed}
 
 /* ── Rest timer pill ──────────────────────────────────────────────────────── */
 #rest-timer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:200;background:var(--bg2);border:1px solid var(--border2);border-bottom:none;border-radius:14px 14px 0 0;padding:0 20px 14px;box-shadow:0 -4px 24px rgba(0,0,0,.35);min-width:220px;max-width:340px;width:90%}

@@ -13,23 +13,29 @@
 </head>
 <body>
 
-<!-- ── Auth screen (login / register — shown when no valid token) ──────────── -->
+<!-- ── Sign-in screen (shown when there's no valid session) — see js/auth.js ── -->
 <div id="auth-screen" style="display:none">
   <div class="auth-card">
-    <div class="auth-logo">⚡ StrengthOS</div>
-    <div class="auth-tabs">
-      <button class="auth-tab active" id="auth-tab-login"    onclick="authSwitchTab('login')">Log In</button>
-      <button class="auth-tab"        id="auth-tab-register" onclick="authSwitchTab('register')">Create Account</button>
+    <h1 class="auth-wordmark">strength<span>OS</span></h1>
+    <p class="auth-pitch">Level up your fitness. Track every lift.</p>
+    <div class="auth-note" id="auth-note" role="status" style="display:none"></div>
+
+    <div id="auth-providers" style="display:none">
+      <div class="auth-google" id="auth-google-btn"></div>
     </div>
-    <div id="auth-name-wrap" style="display:none">
-      <input type="text" class="auth-input" id="auth-name" placeholder="Your name"
-        autocomplete="name" onkeydown="if(event.key==='Enter')authSubmit()">
+
+    <div class="auth-error" id="auth-error" role="alert" style="display:none"></div>
+
+    <button class="auth-link-btn" id="auth-password-toggle" type="button" aria-expanded="false"
+      aria-controls="auth-password-form" onclick="togglePasswordSignIn()" style="display:none">
+      Signed up with an email &amp; password?
+    </button>
+    <div id="auth-password-form" style="display:none">
+      <input type="email"    class="auth-input" id="auth-email"    placeholder="Email"    autocomplete="email" aria-label="Email">
+      <input type="password" class="auth-input" id="auth-password" placeholder="Password" autocomplete="current-password" aria-label="Password"
+        onkeydown="if(event.key==='Enter')authSubmit()">
+      <button class="auth-btn" id="auth-submit-btn" type="button" onclick="authSubmit()">Sign in</button>
     </div>
-    <input type="email"    class="auth-input" id="auth-email"    placeholder="Email"    autocomplete="email">
-    <input type="password" class="auth-input" id="auth-password" placeholder="Password" autocomplete="current-password"
-      onkeydown="if(event.key==='Enter')authSubmit()">
-    <div class="auth-error" id="auth-error" style="display:none"></div>
-    <button class="auth-btn" id="auth-submit-btn" onclick="authSubmit()">Log In</button>
   </div>
 </div>
 
@@ -112,6 +118,26 @@
 </div>
 
 <!-- Profile rename modal -->
+<!-- Account modal: sign-in methods + delete account (js/auth.js) -->
+<div id="account-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeAccountModal()">
+  <div class="modal-box" role="dialog" aria-labelledby="account-modal-title" onclick="event.stopPropagation()">
+    <div class="modal-title" id="account-modal-title">Account</div>
+    <p class="account-intro" id="account-intro">Sign-in methods linked to this account.</p>
+    <div id="account-methods"></div>
+    <div id="account-error" class="account-error" role="alert" style="display:none"></div>
+    <div class="account-danger">
+      <div class="account-danger-title">Delete account</div>
+      <p>Permanently deletes your account and every workout, plan and body-weight entry in it. This can’t be undone.</p>
+      <input type="text" id="account-delete-input" class="modal-input" placeholder="Type DELETE to confirm"
+        autocomplete="off" autocapitalize="characters" aria-label="Type DELETE to confirm" oninput="_accountDeleteInputChanged()">
+      <button class="btn btn-sm account-delete-btn" id="account-delete-btn" type="button" disabled onclick="confirmDeleteAccount()">Delete my account</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sm" type="button" onclick="closeAccountModal()">Close</button>
+    </div>
+  </div>
+</div>
+
 <div id="rename-modal" class="modal-overlay" style="display:none" onclick="if(event.target===this)closeRenameModal()">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div class="modal-title">Rename Profile</div>
@@ -375,6 +401,7 @@
         <div class="profile-option profile-new" onclick="openPrefsModal()">⚙️ Training preferences</div>
         <div class="profile-option profile-new" onclick="openProfileModal()">+ New profile</div>
         <div class="profile-divider"></div>
+        <div class="profile-option profile-new" onclick="openAccountModal()">🔐 Account &amp; sign-in</div>
         <div class="profile-option profile-new" onclick="logout()" style="color:var(--red)">Sign out</div>
       </div>
     </div>
@@ -449,6 +476,7 @@
   <script src="js/progress.js"></script>
   <script src="js/history.js"></script>
   <script src="js/import-export.js"></script>
+  <script src="js/auth.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@ const CACHE = 'strengthos-__BUILD_ID__';
 const ASSETS = ['/', '/index.html', '/css/style.css', '/js/data.js', '/js/storage.js', '/js/api.js',
   '/js/profile.js', '/js/onboarding.js', '/js/exercise-picker.js', '/js/week-plan.js',
   '/js/workout-session.js', '/js/dashboard.js', '/js/progress.js', '/js/history.js',
-  '/js/import-export.js', '/js/sortable.js', '/js/xp.js', '/js/app.js'];
+  '/js/import-export.js', '/js/sortable.js', '/js/xp.js', '/js/auth.js', '/js/app.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).catch(()=>{})));
@@ -27,6 +27,11 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if(e.request.method!=='GET') return;
   const url = new URL(e.request.url);
+  // Never cache API responses: they're per-user (the cache key ignores the
+  // Authorization header, so a second account signing in on this browser
+  // would be served the first one's data) and they must always be fresh.
+  if(url.origin===self.location.origin &&
+     (url.pathname.startsWith('/.netlify/functions/')||url.pathname.startsWith('/api/'))) return;
   const isAppShell = url.origin===self.location.origin &&
     (e.request.mode==='navigate' || /\.(js|css|html)$/.test(url.pathname) || url.pathname==='/');
   if(isAppShell){

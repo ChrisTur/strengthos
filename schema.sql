@@ -21,6 +21,22 @@ CREATE TABLE IF NOT EXISTS users (
 ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ;
 
+-- Google/Apple-only accounts have no password.
+ALTER TABLE users ALTER COLUMN password_hash DROP NOT NULL;
+
+-- One row per Google/Apple account that can sign in as a user. `subject` is
+-- the provider's stable user ID (the ID token's `sub`) — emails can change,
+-- and Apple's "Hide My Email" gives each app a different relay address.
+CREATE TABLE IF NOT EXISTS user_identities (
+  provider   TEXT        NOT NULL CHECK (provider IN ('google','apple')),
+  subject    TEXT        NOT NULL,
+  user_id    UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  email      TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  PRIMARY KEY (provider, subject)
+);
+CREATE INDEX IF NOT EXISTS idx_user_identities_user_id ON user_identities(user_id);
+
 CREATE TABLE IF NOT EXISTS auth_sessions (
   id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,

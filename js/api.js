@@ -63,13 +63,34 @@ async function apiLogin(email, password) {
   return data;
 }
 
-async function apiRegister(name, email, password) {
-  const data = await _fetch('/auth-register', {
+// ── Google sign-in (see js/auth.js and netlify/functions/_oauth.js) ──
+function apiAuthConfig() {
+  return _fetch('/auth-config', { headers: _headers(false) });
+}
+
+async function apiOAuth(provider, idToken) {
+  const data = await _fetch('/auth-oauth', {
     method: 'POST', headers: _headers(false),
-    body: JSON.stringify({ name, email, password })
+    body: JSON.stringify({ provider, idToken })
   });
   setAuthToken(data.token);
   return data;
+}
+
+function apiIdentities() {
+  return _fetch('/account-identities', { headers: _headers() });
+}
+
+function apiLinkIdentity(provider, idToken) {
+  return _fetch('/account-identities', {
+    method: 'POST', headers: _headers(), body: JSON.stringify({ provider, idToken })
+  });
+}
+
+function apiDeleteAccount() {
+  return _fetch('/account-delete', {
+    method: 'POST', headers: _headers(), body: JSON.stringify({ confirm: 'DELETE' })
+  });
 }
 
 async function apiLoadUserData() {
