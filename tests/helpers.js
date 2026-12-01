@@ -56,7 +56,7 @@ async function mockBackend(page, overrides = {}) {
 // past onboarding. `preSeed(page)` runs after the token is set but before the
 // reload that actually boots the app, for anything a test needs present at
 // hydrate time (e.g. a stale local draft, to test hydrate's merge behavior).
-async function bootApp(page, { profile = 'Chris', preSeed } = {}) {
+async function bootApp(page, { profile = 'Chris', preSeed, view = 'log' } = {}) {
   await page.addInitScript(() => localStorage.setItem('wt_auth_token', 'test-token'));
   await page.goto('/index.html', { waitUntil: 'networkidle' });
   await page.evaluate(p => {
@@ -66,15 +66,15 @@ async function bootApp(page, { profile = 'Chris', preSeed } = {}) {
   }, profile);
   if (preSeed) await page.evaluate(preSeed);
   await page.reload({ waitUntil: 'networkidle' });
+  // The app opens on Home; most specs exercise the workout log, so go there
+  // the way a user does — the raised ▶ button in the tab bar.
+  if (view === 'log') await page.click('#nav-log');
 }
 
-// Opens the header's hamburger menu and clicks through to a named view
-// ('dashboard' | 'history') — those buttons live behind #btn-log's sibling
-// overflow menu, not as standing header buttons.
+// Switches tabs via the bottom tab bar: 'home' | 'dashboard' (Progress) |
+// 'log' | 'history' | 'profile'.
 async function goToView(page, view) {
-  const btnId = view === 'dashboard' ? '#btn-dash' : '#btn-hist';
-  await page.click(".ex-kebab-btn[title='More views']");
-  await page.click(btnId);
+  await page.click(`#nav-${view}`);
 }
 
 module.exports = { mockBackend, bootApp, goToView };

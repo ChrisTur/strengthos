@@ -130,6 +130,9 @@ function _sortAutoScroll(st){
   const edge=56, y=st.lastY;
   let top=0,bottom=window.innerHeight;
   if(st.scroller!==window){ const r=st.scroller.getBoundingClientRect(); top=r.top; bottom=r.bottom; }
+  // A fixed bar pinned over the bottom of the page (the tab bar) hides that
+  // strip — start scrolling above it, not underneath it.
+  else { const bar=document.querySelector('.tabbar'); if(bar&&bar.offsetParent!==null) bottom=Math.min(bottom,bar.getBoundingClientRect().top); }
   // Only scroll toward an edge you're actually dragging toward: a card picked
   // up near the bottom of the screen in order to move it *up* must not start
   // the page scrolling down underneath it the moment it lifts.

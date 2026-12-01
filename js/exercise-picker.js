@@ -58,7 +58,7 @@ function renderSwapMuscleFilter(){
     const isAll=m==='All';
     const active=isAll?!_swapMuscleFilter:_swapMuscleFilter===m;
     const col=isAll?'var(--text2)':(MUSCLE_COLORS[m]||'#555');
-    const style=active?`background:${col};color:#fff;border-color:${col}`:`color:${col};border-color:${col}`;
+    const style=active?`background:${col};color:#0E1020;border-color:${col}`:`color:${col};border-color:${col}`;
     const fn=isAll?'null':`'${m}'`;
     return `<button class="muscle-filter-tab" style="${style}" onclick="setSwapMuscleFilter(${fn})">${m}</button>`;
   }).join('');
@@ -119,7 +119,7 @@ function renderSwapGrid(){
     const safe=e.name.replace(/'/g,"\\'");
     const showGroup=!activeMuscle||(isSearch&&m!==activeMuscle);
     const groupBadge=showGroup&&m
-      ?`<span style="font-size:9px;font-weight:700;color:#fff;background:${color};border-radius:3px;padding:1px 5px;text-transform:uppercase">${m}</span>`:'';
+      ?`<span style="font-size:9px;font-weight:700;color:#0E1020;background:${color};border-radius:3px;padding:1px 5px;text-transform:uppercase">${m}</span>`:'';
     const typeClass=e.type==='Compound'?'badge-compound':'badge-isolation';
     const imgUrl=getExerciseImgUrl(m);
     const imgHTML=imgUrl

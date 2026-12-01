@@ -1,13 +1,18 @@
 {
-  "name": "StrengthOS",
-  "short_name": "StrengthOS",
+  "name": "strengthOS",
+  "short_name": "strengthOS",
   "description": "AI-powered workout tracker",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f0f0f",
-  "theme_color": "#0f0f0f",
+  "background_color": "#0E1020",
+  "theme_color": "#0E1020",
   "orientation": "portrait-primary",
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
