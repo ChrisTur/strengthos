@@ -1,4 +1,6 @@
 // POST /api/auth-login  { email, password }
+// Kept for existing password accounts while they move to Google/Apple sign-in
+// (Profile → Linked accounts). New password accounts can't be created.
 const bcrypt  = require('bcryptjs');
 const { getPool }  = require('./_db');
 const { createSession, ok, err } = require('./_auth');
@@ -35,7 +37,8 @@ exports.handler = async (event) => {
     return err('Invalid email or password', 401);
   }
 
-  const match = await bcrypt.compare(password, user.password_hash);
+  // Accounts created with Google/Apple have no password at all.
+  const match = user.password_hash ? await bcrypt.compare(password, user.password_hash) : false;
   if (!match) {
     const attempts = (user.failed_login_attempts || 0) + 1;
     const lockedUntil = attempts >= MAX_ATTEMPTS ? new Date(Date.now() + LOCKOUT_MINUTES * 60000) : null;

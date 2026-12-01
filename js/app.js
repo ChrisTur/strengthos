@@ -39,44 +39,8 @@ function initApp(){
   renderDetail();
   initNotifications();
 }
-// ── Auth screen ───────────────────────────────────────────────────────────────
-let _authMode = 'login';
-function authSwitchTab(mode){
-  _authMode = mode;
-  document.getElementById('auth-tab-login').classList.toggle('active', mode==='login');
-  document.getElementById('auth-tab-register').classList.toggle('active', mode==='register');
-  document.getElementById('auth-name-wrap').style.display = mode==='register'?'':'none';
-  document.getElementById('auth-password').autocomplete = mode==='login'?'current-password':'new-password';
-  document.getElementById('auth-submit-btn').textContent = mode==='login'?'Log In':'Create Account';
-  document.getElementById('auth-error').style.display = 'none';
-}
-async function authSubmit(){
-  const btn   = document.getElementById('auth-submit-btn');
-  const errEl = document.getElementById('auth-error');
-  errEl.style.display = 'none';
-  btn.disabled = true;
-  btn.textContent = _authMode==='login'?'Signing in…':'Creating account…';
-
-  const email    = document.getElementById('auth-email').value.trim();
-  const password = document.getElementById('auth-password').value;
-
-  try {
-    if(_authMode==='login'){
-      if(!email||!password) throw new Error('Email and password required');
-      await apiLogin(email, password);
-    } else {
-      const name = document.getElementById('auth-name').value.trim();
-      if(!name||!email||!password) throw new Error('All fields required');
-      await apiRegister(name, email, password);
-    }
-    await _hydrateAndLaunch();
-  } catch(e){
-    errEl.textContent = e.message;
-    errEl.style.display = '';
-    btn.disabled = false;
-    btn.textContent = _authMode==='login'?'Log In':'Create Account';
-  }
-}
+// ── Auth ──────────────────────────────────────────────────────────────────────
+// Sign-in screen and account management live in js/auth.js.
 function _hydrateLocalStorage(settings, sessions, drafts, bodyWeight){
   // settings.profile is just the account's registered name, used only to seed the
   // local multi-profile list the very first time (empty device/browser). Re-adding
@@ -134,16 +98,9 @@ async function _hydrateAndLaunch(){
 function logout(){
   apiLogout(); // must run before clearAuthToken() — it needs the current token to revoke it
   clearAuthToken();
-  document.getElementById('app').style.display = 'none';
-  document.getElementById('auth-screen').style.display = 'flex';
-  // reset tab to login
-  _authMode = 'login';
-  document.getElementById('auth-tab-login').classList.add('active');
-  document.getElementById('auth-tab-register').classList.remove('active');
-  document.getElementById('auth-submit-btn').textContent = 'Log In';
-  document.getElementById('auth-error').style.display = 'none';
-  document.getElementById('auth-name-wrap').style.display = 'none';
   closeProfileDropdown();
+  document.getElementById('app').style.display = 'none';
+  showAuthScreen();
 }
 async function _boot(){
   initTheme();
@@ -162,8 +119,9 @@ async function _boot(){
       }
     }
   }
-  document.getElementById('auth-screen').style.display = 'flex';
-  setTimeout(()=>document.getElementById('auth-email').focus(), 100);
+  const note = sessionStorage.getItem('wt_auth_note');
+  sessionStorage.removeItem('wt_auth_note');
+  showAuthScreen(note);
 }
 // ── Push notifications ────────────────────────────────────────────────────────
 // Browsers only re-check sw.js for changes roughly every 24h by default, and
