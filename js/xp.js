@@ -19,34 +19,32 @@ const XP_RULES={
   maxStreak:50,
 };
 
-// XP needed to go from level L to L+1. Early levels come fast (~1 per workout
-// at first), then it settles into roughly one level every week or two of
-// consistent training.
-function xpToNextLevel(level){
-  const n=level-1;
-  return Math.round((100+50*n+6*n*n)/10)*10;
-}
+// XP needed to go from level L to L+1 — the strengthOS spec curve (§6.1):
+// 200 × (L+1), so Level 1→2 is 400 XP and Level 14→15 is 3,000.
+function xpToNextLevel(level){ return 200*(level+1) }
 
+// Titles by level band (spec §6.1). `color` tints the title on the level card.
 const XP_RANKS=[
-  {min:1, name:'Rookie',        icon:'🌱'},
-  {min:3, name:'Apprentice',    icon:'🔨'},
-  {min:5, name:'Regular',       icon:'💪'},
-  {min:8, name:'Iron Disciple', icon:'⚙️'},
-  {min:12,name:'Grinder',       icon:'🔥'},
-  {min:16,name:'Veteran',       icon:'🛡️'},
-  {min:20,name:'Elite',         icon:'⚔️'},
-  {min:25,name:'Titan',         icon:'🗿'},
-  {min:30,name:'Legend',        icon:'👑'},
-  {min:40,name:'Mythic',        icon:'🐉'},
+  {min:1, name:'Rookie',            color:'var(--so-muted)'},
+  {min:5, name:'Bronze Mover',      color:'#E8B07A'},
+  {min:10,name:'Iron Striker',      color:'var(--so-text)'},
+  {min:15,name:'Steel Sprinter',    color:'var(--so-info)'},
+  {min:20,name:'Titanium Titan',    color:'var(--so-purple)'},
+  {min:30,name:'strengthOS Legend', color:'var(--so-gold)'},
 ];
 function rankForLevel(level){ return [...XP_RANKS].reverse().find(r=>level>=r.min)||XP_RANKS[0] }
 function nextRankAfter(level){ return XP_RANKS.find(r=>r.min>level)||null }
 
 function levelInfo(totalXP){
-  let level=1, rem=Math.max(0,Math.floor(totalXP||0));
+  const total=Math.max(0,Math.floor(totalXP||0));
+  let level=1, rem=total;
   while(rem>=xpToNextLevel(level)){ rem-=xpToNextLevel(level); level++; }
   const need=xpToNextLevel(level);
-  return {level,into:rem,need,pct:rem/need,total:Math.max(0,Math.floor(totalXP||0)),rank:rankForLevel(level),nextRank:nextRankAfter(level)};
+  const nextRank=nextRankAfter(level);
+  // XP from here to the first level of the next title band.
+  let toNextRank=null;
+  if(nextRank){ toNextRank=need-rem; for(let l=level+1;l<nextRank.min;l++) toNextRank+=xpToNextLevel(l); }
+  return {level,into:rem,need,pct:rem/need,total,rank:rankForLevel(level),nextRank,toNextRank};
 }
 
 function _xpWeekKey(date){
@@ -117,12 +115,34 @@ function computeXPLedger(sessions){
 
 function getTotalXP(){ return computeXPLedger(loadSessions()).total }
 
-// ── Header badge ──────────────────────────────────────────────────────────────
+// Historically the header badge; XP now shows on the Home level card. Kept
+// under this name because the workout screens call it whenever XP changes.
 function renderXPBadge(){
-  const el=document.getElementById('xp-badge'); if(!el) return;
-  const info=levelInfo(getTotalXP());
-  el.innerHTML=`<span class="xp-badge-lv">${info.rank.icon} Lv ${info.level}</span><span class="xp-badge-bar"><span style="width:${Math.round(info.pct*100)}%"></span></span>`;
-  el.title=`${info.rank.name} · ${info.into.toLocaleString()} / ${info.need.toLocaleString()} XP to level ${info.level+1}`;
+  if(typeof renderHome==='function'&&typeof currentView==='function'&&currentView()==='home') renderHome();
+}
+
+// Level card — the big "LVL 14 · Iron Striker" card on Home (and Progress).
+function renderLevelCard(info,{weekXP}={}){
+  info=info||levelInfo(getTotalXP());
+  const next=info.nextRank
+    ?`${info.toNextRank.toLocaleString()} XP to <strong>${escapeHtml(info.nextRank.name)}</strong>`
+    :'Top title reached';
+  return `<div class="level-card">
+    <div class="level-card-top">
+      <div class="level-badge" aria-label="Level ${info.level}"><span>LVL</span><strong>${info.level}</strong></div>
+      <div class="level-card-text">
+        <div class="level-title">${escapeHtml(info.rank.name)}</div>
+        <div class="level-next">${next}</div>
+      </div>
+    </div>
+    <div class="xp-track xp-track-lg" role="progressbar" aria-label="XP to level ${info.level+1}" aria-valuemin="0" aria-valuemax="${info.need}" aria-valuenow="${info.into}">
+      <div class="xp-fill" style="width:${Math.round(info.pct*100)}%"></div>
+    </div>
+    <div class="level-card-foot">
+      <span>${info.into.toLocaleString()} / ${info.need.toLocaleString()} XP</span>
+      ${weekXP?`<span class="level-card-week">+${weekXP.toLocaleString()} XP this week</span>`:''}
+    </div>
+  </div>`;
 }
 
 // ── Live XP for the workout in progress ──────────────────────────────────────
@@ -151,26 +171,25 @@ function xpFloat(anchor,text,cls){
 }
 
 // ── Completion-screen XP block ───────────────────────────────────────────────
+// Remembers whether this finish levelled you up; animateCompletionXP() then
+// shows the full-screen Level Up over the summary.
+let _pendingLevelUp=null;
 function renderCompletionXP(session){
   const all=loadSessions();
   const after=computeXPLedger(all);
   const beforeTotal=computeXPLedger(all.filter(s=>s.id!==session.id)).total;
   const mine=after.byId[session.id];
+  _pendingLevelUp=null;
   if(!mine) return '';
   const b=levelInfo(beforeTotal), a=levelInfo(after.total);
   const leveled=a.level>b.level;
-  const newRank=leveled&&a.rank.name!==b.rank.name;
+  if(leveled) _pendingLevelUp={before:b,after:a,entry:mine,session};
   const items=mine.items.map(i=>`<div class="xp-item${i.pr?' xp-item-pr':''}"><span>${escapeHtml(i.label)}</span><span>+${i.xp}</span></div>`).join('');
   return `<div class="xp-complete${leveled?' xp-leveled':''}">
-    ${leveled?`<div class="xp-levelup">
-        <div class="xp-levelup-burst">LEVEL UP!</div>
-        <div class="xp-levelup-lv">${a.rank.icon} Level ${a.level}</div>
-        ${newRank?`<div class="xp-levelup-rank">New rank: <strong>${escapeHtml(a.rank.name)}</strong></div>`:''}
-      </div>`:''}
     <div class="xp-gain">+${mine.xp} XP</div>
     <div class="xp-items">${items}</div>
     <div class="xp-level-row">
-      <span>${a.rank.icon} Lv ${a.level}</span>
+      <span>Lv ${a.level}</span>
       <div class="xp-track"><div class="xp-fill" data-from="${leveled?0:Math.round(b.pct*100)}" data-to="${Math.round(a.pct*100)}" style="width:${leveled?0:Math.round(b.pct*100)}%"></div></div>
       <span>Lv ${a.level+1}</span>
     </div>
@@ -179,12 +198,79 @@ function renderCompletionXP(session){
 }
 // Called once the completion modal is on screen, so the bar visibly fills.
 function animateCompletionXP(){
-  const fill=document.querySelector('#completion-content .xp-fill'); if(!fill) return;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{ fill.style.width=fill.dataset.to+'%'; }));
-  if(document.querySelector('#completion-content .xp-leveled')&&navigator.vibrate) navigator.vibrate([30,40,30,40,60]);
+  const fill=document.querySelector('#completion-content .xp-fill');
+  if(fill) requestAnimationFrame(()=>requestAnimationFrame(()=>{ fill.style.width=fill.dataset.to+'%'; }));
+  if(_pendingLevelUp){ const l=_pendingLevelUp; _pendingLevelUp=null; showLevelUp(l); }
 }
 
-// ── Progress-tab level card ──────────────────────────────────────────────────
+// ── Level Up (full screen) ────────────────────────────────────────────────────
+// Shown over the completion summary when a finish crosses a level. "Keep
+// going" closes it and leaves the summary (XP breakdown, mood) underneath.
+const _CONFETTI=[['#FF8A5B',12,9,'r'],['#FFD23F',73,5,'p'],['#5B8CFF',82,12,'c'],['#5BE0B3',7,21,'p'],
+                 ['#B794FF',21,30,'c'],['#C6F432',85,32,'r'],['#FF8A5B',90,58,'c'],['#5B8CFF',4,62,'r']];
+function showLevelUp({before,after,entry,session}){
+  closeLevelUp();
+  const newTitle=after.rank.name!==before.rank.name;
+  const day=session?getActiveDay(session.dayIdx):null;
+  const reason=day&&day.name
+    ?`You finished ${escapeHtml(day.name)} and earned ${entry.xp.toLocaleString()} XP.`
+    :`You earned ${entry.xp.toLocaleString()} XP.`;
+  const levels=after.level-before.level;
+  const tiles=[];
+  if(newTitle) tiles.push(['award','gold',`New title: ${escapeHtml(after.rank.name)}`]);
+  if(levels>1) tiles.push(['zap','accent',`+${levels} levels at once`]);
+  const prs=entry.items.filter(i=>i.pr).length;
+  if(prs) tiles.push(['trophy','rival',`${prs} new PR${prs>1?'s':''}`]);
+  const nextUp=after.nextRank
+    ?`<div class="lu-next">Next title: <strong>${escapeHtml(after.nextRank.name)}</strong> at Lv ${after.nextRank.min} · ${after.toNextRank.toLocaleString()} XP to go</div>`:'';
+  const breakdown=entry.items.slice(0,2).map(i=>`${escapeHtml(i.label.replace(/ logged$/,''))} +${i.xp}`).join(' · ');
+  const el=document.createElement('div');
+  el.id='levelup';
+  el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-labelledby','lu-title');
+  el.innerHTML=`<div class="lu-inner">
+    <div class="lu-confetti" aria-hidden="true">${_CONFETTI.map(([c,x,y,sh],i)=>`<i class="lu-bit lu-${sh}" style="--c:${c};left:${x}%;top:${y}%;animation-delay:${i*90}ms"></i>`).join('')}</div>
+    <div class="lu-kicker"><span class="lu-word">strength<b>OS</b></span> · <span class="lu-up">LEVEL UP</span></div>
+    <div class="lu-badge-wrap"><div class="lu-ring" aria-hidden="true"></div>
+      <div class="lu-badge"><span>LVL</span><strong>${after.level}</strong></div></div>
+    <h2 class="lu-title" id="lu-title">${escapeHtml(after.rank.name)}</h2>
+    <p class="lu-reason">${reason}</p>
+    ${tiles.length?`<div class="section-label">Unlocked</div><div class="lu-tiles">${tiles.map(([ic,tone,txt])=>`<div class="lu-tile"><span class="icon-tile tone-${tone}">${icon(ic,{size:22})}</span><span>${txt}</span></div>`).join('')}</div>`:''}
+    ${nextUp}
+    <div class="lu-sum"><span>${breakdown}</span><strong>+${entry.xp.toLocaleString()} XP</strong></div>
+    <div class="lu-actions">
+      <button class="cta" type="button" onclick="shareLevelUp(${after.level},'${escapeJsAttr(after.rank.name)}')">${icon('share',{size:20})} Brag to friends</button>
+      <button class="cta cta-ghost" type="button" onclick="closeLevelUp()">Keep going</button>
+    </div>
+  </div>`;
+  document.body.appendChild(el);
+  document.body.classList.add('no-scroll');
+  if(navigator.vibrate) navigator.vibrate([30,40,30,40,60]);
+  // preventScroll: focusing the bottom button must not scroll the celebration off the top.
+  setTimeout(()=>{ const b=el.querySelector('.cta-ghost'); if(b) b.focus({preventScroll:true}); el.scrollTop=0; },50);
+  el.addEventListener('keydown',e=>{ if(e.key==='Escape') closeLevelUp(); });
+}
+function closeLevelUp(){
+  const el=document.getElementById('levelup'); if(!el) return;
+  el.remove(); document.body.classList.remove('no-scroll');
+}
+async function shareLevelUp(level,title){
+  const text=`Just hit Level ${level} — ${title} — on strengthOS 💪`;
+  try{
+    if(navigator.share){ await navigator.share({title:'strengthOS',text,url:location.origin}); return; }
+    await navigator.clipboard.writeText(text+' '+location.origin);
+    toast('Copied — paste it anywhere to brag');
+  }catch(e){ if(e&&e.name!=='AbortError') toast('Couldn\u2019t share right now'); }
+}
+
+// Small transient message at the bottom of the screen.
+function toast(msg){
+  let t=document.getElementById('toast');
+  if(!t){ t=document.createElement('div'); t.id='toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── Progress-tab XP card ─────────────────────────────────────────────────────
 function renderXPCard(){
   const ledger=computeXPLedger(loadSessions());
   const info=levelInfo(ledger.total);
@@ -204,16 +290,9 @@ function renderXPCard(){
     ['Weekly streak',`+${R.streakPerWeek}/week (max ${R.maxStreak})`],
   ].map(([k,v])=>`<div class="xp-rule"><span>${k}</span><span>${v}</span></div>`).join('');
   return `<div class="xp-card">
-    <div class="xp-card-top">
-      <div class="xp-card-icon">${info.rank.icon}</div>
-      <div class="xp-card-main">
-        <div class="xp-card-level">Level ${info.level} <span class="xp-card-rank">${escapeHtml(info.rank.name)}</span></div>
-        <div class="xp-track xp-track-lg"><div class="xp-fill" style="width:${Math.round(info.pct*100)}%"></div></div>
-        <div class="xp-card-sub">${info.into.toLocaleString()} / ${info.need.toLocaleString()} XP to level ${info.level+1} · ${info.total.toLocaleString()} XP total</div>
-        ${info.nextRank?`<div class="xp-card-next">Next rank: ${info.nextRank.icon} ${escapeHtml(info.nextRank.name)} at level ${info.nextRank.min}</div>`:''}
-      </div>
-    </div>
-    ${recent?`<div class="xp-recent"><div class="xp-recent-title">Recent XP</div>${recent}</div>`:'<div class="xp-card-sub" style="margin-top:10px">Finish a workout to earn your first XP.</div>'}
+    ${renderLevelCard(info)}
+    <div class="xp-card-sub">${info.total.toLocaleString()} XP total</div>
+    ${recent?`<div class="xp-recent"><div class="section-label">Recent XP</div>${recent}</div>`:'<div class="xp-card-sub">Finish a workout to earn your first XP.</div>'}
     <details class="xp-rules"><summary>How to earn XP</summary>${rules}</details>
   </div>`;
 }

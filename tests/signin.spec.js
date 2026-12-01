@@ -102,8 +102,8 @@ test.describe('sign in with Google', () => {
 
   test('sign out goes back to the sign-in screen with the provider buttons', async ({ page }) => {
     await bootApp(page);
-    await page.click('#profile-btn');
-    await page.click('text=Sign out');
+    await page.click('#nav-profile');
+    await page.click('#profile-view button:has-text("Sign out")');
     await expect(page.locator('#auth-screen .fake-gsi')).toBeVisible();
   });
 });
@@ -136,8 +136,8 @@ test('delete account: needs DELETE typed, then wipes this device and returns to 
   await page.reload();
   await expect(page.locator('#app')).toBeVisible();
 
-  await page.click('#profile-btn');
-  await page.click('text=Account & sign-in');
+  await page.click('#nav-profile');
+  await page.click('#profile-view button:has-text("Account & sign-in")');
   const btn = page.locator('#account-delete-btn');
   await expect(page.locator('#account-modal')).toContainText('Linked · c@gmail.com');
   await expect(btn).toBeDisabled();

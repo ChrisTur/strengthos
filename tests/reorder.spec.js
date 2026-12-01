@@ -9,6 +9,11 @@ const rowNames = page => page.locator('#ex-tbody .ex-row').evaluateAll(rows =>
   rows.map(r => r.querySelector('.ex-name-cell span:not(.superset-badge)').textContent.trim()));
 const draftNames = page => page.evaluate(() => draftSession.exercises.map(e => e.name));
 
+// Scroll so `locator`'s top sits `offset` px below the top of the viewport —
+// the redesigned log is tall, and the tab bar covers the bottom of the screen.
+async function scrollToTop(page, locator, offset = 80) {
+  await locator.evaluate((el, off) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - off), offset);
+}
 async function centerOf(locator) {
   const b = await locator.boundingBox();
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
@@ -33,6 +38,7 @@ test.describe('drag to reorder exercises', () => {
   test('press-and-hold a card, drag it down, and it lands there (and is saved)', async ({ page }) => {
     const before = await rowNames(page);
     const rows = page.locator('#ex-tbody .ex-row');
+    await scrollToTop(page, rows.nth(0));
     // Grab the card by its plain-text "Programme" cell, not a control.
     const from = await centerOf(rows.nth(0).locator('.ex-plan-cell'));
     const target = await rows.nth(2).boundingBox();
@@ -48,19 +54,25 @@ test.describe('drag to reorder exercises', () => {
   test('the grip handle picks a card up instantly — no hold needed', async ({ page }) => {
     const before = await rowNames(page);
     const rows = page.locator('#ex-tbody .ex-row');
-    // Row 3's grip starts inside the bottom auto-scroll zone of the 720px
-    // viewport — dragging *up* from there must not scroll the page down.
+    // Put row 3's grip inside the bottom auto-scroll zone (just above the tab
+    // bar) — dragging *up* from there must not scroll the page down.
+    const tabTop = (await page.locator('.tabbar').boundingBox()).y;
+    const grip0 = await rows.nth(3).locator('.drag-handle').boundingBox();
+    await page.evaluate(dy => window.scrollBy(0, dy), grip0.y + grip0.height / 2 - (tabTop - 30));
+    const scrollBefore = await page.evaluate(() => window.scrollY);
     const from = await centerOf(rows.nth(3).locator('.drag-handle'));
     const first = await rows.nth(0).boundingBox();
     const lifted = await rows.nth(3).boundingBox();
+    expect(first.y).toBeGreaterThan(0); // the target is on screen
     await mouseDrag(page, from, { x: from.x, y: from.y - (lifted.y - first.y) - 10 });
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
     await expect.poll(() => rowNames(page)).toEqual([before[3], before[0], before[1], before[2], ...before.slice(4)]);
   });
 
   test('a quick drag without holding does not reorder anything', async ({ page }) => {
     const before = await rowNames(page);
     const rows = page.locator('#ex-tbody .ex-row');
+    await scrollToTop(page, rows.nth(0));
     const from = await centerOf(rows.nth(0).locator('.ex-plan-cell'));
     const target = await rows.nth(2).boundingBox();
     await mouseDrag(page, from, { x: from.x, y: target.y + target.height * 0.75 });
@@ -119,7 +131,7 @@ test.describe('drag to reorder on a phone', () => {
     const rows = page.locator('#ex-tbody .ex-row');
     await expect(rows.nth(2)).toBeVisible();
     const before = await rowNames(page);
-    await rows.nth(0).scrollIntoViewIfNeeded();
+    await scrollToTop(page, rows.nth(0));
     const from = await centerOf(rows.nth(0).locator('.ex-plan-cell'));
     const target = await rows.nth(1).boundingBox();
     const toY = target.y + target.height * 0.8;

@@ -20,7 +20,7 @@ function selectGoalOpt(id){
   _selectedGoal=id;
   renderGoalGrid();
 }
-function saveGoal(){ if(_selectedGoal) setGoal(_selectedGoal); closeGoalModal(); renderProfileSelector(); if(currentView()==='dashboard') renderDashboard(); }
+function saveGoal(){ if(_selectedGoal) setGoal(_selectedGoal); closeGoalModal(); renderCurrentView(); }
 function closeGoalModal(){ document.getElementById('goal-modal').style.display='none' }
 // ── Training preferences modal ────────────────────────────────────────────────
 function openPrefsModal(){
@@ -289,12 +289,14 @@ function obNext(step){
     if(_obProgram&&_obProgram.type==='custom'&&!_obGoal) return;
     renderObPlanPreview();
   }
-  document.querySelectorAll('.ob-card').forEach(c=>c.style.display='none');
-  document.getElementById('ob-step-'+step).style.display='flex';
+  _obShowStep(step);
 }
-function obBack(step){
+function obBack(step){ _obShowStep(step); }
+function _obShowStep(step){
   document.querySelectorAll('.ob-card').forEach(c=>c.style.display='none');
   document.getElementById('ob-step-'+step).style.display='flex';
+  // Each step starts at its top — not wherever the previous (longer) one was scrolled to.
+  document.getElementById('onboarding').scrollTop=0;
 }
 function renderObPlanPreview(){
   const name=(document.getElementById('ob-name-input').value.trim())||'there';

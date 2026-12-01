@@ -33,8 +33,9 @@ function localDateStr(d=new Date()){
 }
 
 // ── Colours ─────────────────────────────────────────────────────────────────
-const CORAL='#e07b39',PURPLE='#8b6fd4',BLUE='#5b9bd5',
-      GREEN='#5aaa5a',AMBER='#c9963c',GRAY='#888';
+// strengthOS palette (spec §4) — bright on navy; anything drawn *on* these uses dark text.
+const CORAL='#FF8A5B',PURPLE='#B794FF',BLUE='#5B8CFF',
+      GREEN='#5BE0B3',AMBER='#FFD23F',GRAY='#A3A8C3';
 
 // ── Programme ────────────────────────────────────────────────────────────────
 const DAYS=[
@@ -827,7 +828,7 @@ function getBonusWorkouts(){ return BONUS_WORKOUTS.map((_,i)=>getActiveDay(BONUS
 const PERSONAS=[
   {
     id:'new_lifter', type:'strength', goal:'general', dpw:3, name:'New to Lifting',
-    icon:'🌱', color:'#3aab6d',
+    icon:'🌱', color:'#5BE0B3',
     headline:'New to Lifting',
     tagline:'Start strong and build a habit that sticks',
     bullets:[
@@ -839,7 +840,7 @@ const PERSONAS=[
   },
   {
     id:'build_muscle', type:'strength', goal:'muscle', dpw:5, name:'5-Day Hypertrophy',
-    icon:'🏋️', color:'#8b6fd4',
+    icon:'🏋️', color:'#B794FF',
     headline:'Build Muscle',
     tagline:'Maximum hypertrophy through progressive overload',
     bullets:[
@@ -851,7 +852,7 @@ const PERSONAS=[
   },
   {
     id:'fat_loss', type:'strength', goal:'fat_loss', dpw:4, name:'Fat Loss Circuit',
-    icon:'🔥', color:'#e05555',
+    icon:'🔥', color:'#FF6B6B',
     headline:'Lose Body Fat',
     tagline:'Strength + cardio finisher every session',
     bullets:[
@@ -863,7 +864,7 @@ const PERSONAS=[
   },
   {
     id:'lift_and_run', type:'hybrid', goal:'hybrid', dpw:4, name:'Lift & Run',
-    icon:'🏃', color:'#5b9bd5',
+    icon:'🏃', color:'#5B8CFF',
     headline:'Lift & Run',
     tagline:'Two strength days, two cardio days — best of both',
     bullets:[
@@ -875,7 +876,7 @@ const PERSONAS=[
   },
   {
     id:'general_health', type:'strength', goal:'general', dpw:4, name:'Upper / Lower',
-    icon:'⚖️', color:'#c9963c',
+    icon:'⚖️', color:'#FFD23F',
     headline:'General Health',
     tagline:'Balanced strength and fitness for life',
     bullets:[
@@ -887,7 +888,7 @@ const PERSONAS=[
   },
   {
     id:'pure_cardio', type:'cardio', goal:'cardio', dpw:4, name:'Pure Cardio',
-    icon:'❤️', color:'#e05b9b',
+    icon:'❤️', color:'#FF7AB6',
     headline:'Cardio Focus',
     tagline:'Build your aerobic engine — steady state, HIIT & Zone 2',
     bullets:[
@@ -899,7 +900,7 @@ const PERSONAS=[
   },
   {
     id:'custom', type:'custom', goal:null, dpw:null, name:'Build My Own',
-    icon:'✏️', color:'#888',
+    icon:'✏️', color:'#A3A8C3',
     headline:'Build My Own',
     tagline:'Full control from day one',
     bullets:[
@@ -945,9 +946,9 @@ const GOAL_PLAN_TAG={
 
 // ── Exercise library (organized by muscle group) ──────────────────────────────
 const MUSCLE_COLORS={
-  Chest:'#e07b39',Back:'#5b9bd5',Shoulders:'#3aab6d',Biceps:'#8b6fd4',
-  Triceps:'#d4a45b',Traps:'#b07a3e',Quads:'#4ab6a0',Hamstrings:'#4ab6a0',
-  Glutes:'#e05b9b',Calves:'#888',Core:'#e05555',Cardio:'#e05555',
+  Chest:'#FF8A5B',Back:'#5B8CFF',Shoulders:'#5BE0B3',Biceps:'#B794FF',
+  Triceps:'#FFD23F',Traps:'#E8B07A',Quads:'#4FD1C5',Hamstrings:'#7FD8F0',
+  Glutes:'#FF7AB6',Calves:'#A3A8C3',Core:'#FF6B6B',Cardio:'#FF6B6B',
 };
 
 // Curated Unsplash photo IDs per muscle group — used as swap-card thumbnails.

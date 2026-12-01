@@ -1,12 +1,10 @@
 // ── Profiles, rename, plate/1RM calculator, bodyweight log ──────────────────────────────────────────────
 
 function switchProfile(name){
-  setActiveProfile(name); closeProfileDropdown();
+  setActiveProfile(name);
   weekOffset=0; setActiveDate(TODAY);
-  renderProfileSelector(); renderWeekGrid(); renderDetail();
-  const v=currentView();
-  if(v==='history') renderHistory();
-  if(v==='dashboard') renderDashboard();
+  renderWeekGrid(); renderDetail();
+  renderCurrentView();
 }
 function openProfileModal(){
   closeProfileDropdown();
@@ -41,37 +39,68 @@ function deleteProfile(name){
   localStorage.removeItem(cardioKey(name)); localStorage.removeItem(dislikedKey(name));
   const updated=p.filter(x=>x!==name); saveProfiles(updated);
   if(getActiveProfile()===name) setActiveProfile(updated[0]);
-  renderProfileSelector(); renderProfileDropdown(); renderWeekGrid(); renderDetail();
+  renderWeekGrid(); renderDetail(); renderCurrentView();
 }
-function toggleProfileDropdown(){
-  const dd=document.getElementById('profile-dropdown');
-  if(dd.style.display==='none'){renderProfileDropdown();dd.style.display=''}
-  else dd.style.display='none';
-}
-function closeProfileDropdown(){ document.getElementById('profile-dropdown').style.display='none' }
-function renderProfileDropdown(){
-  const profiles=loadProfiles(),active=getActiveProfile(),list=document.getElementById('profile-list');
-  list.innerHTML='';
-  profiles.forEach(name=>{
-    const div=document.createElement('div');
-    div.className='profile-option'+(name===active?' current':'');
-    const safe=escapeJsAttr(name);
-    div.innerHTML=`<span>${escapeHtml(name)}${name===active?' ✓':''}</span>
-      <span style="display:flex;gap:4px">
-        <button class="profile-del-btn" onclick="event.stopPropagation();openRenameModal('${safe}')" title="Rename">✎</button>
-        ${profiles.length>1?`<button class="profile-del-btn" onclick="event.stopPropagation();deleteProfile('${safe}')" title="Delete">✕</button>`:''}
-      </span>`;
-    div.onclick=()=>switchProfile(name);
-    list.appendChild(div);
-  });
-}
-function renderProfileSelector(){
-  const g=getGoal(); const go=GOALS.find(x=>x.id===g);
-  document.getElementById('profile-name-display').textContent=getActiveProfile()+(go?' '+go.icon:'');
+// ── Profile tab ───────────────────────────────────────────────────────────────
+// Replaces the old header dropdown: who you are, your level, the people
+// sharing this device (profiles), and every settings entry point.
+function closeProfileDropdown(){} // the dropdown is gone; kept for older callers
+function renderProfileDropdown(){ renderProfileView(); }
+function renderProfileSelector(){ if(currentView()==='profile') renderProfileView(); }
+
+function renderProfileView(){
+  const el=document.getElementById('profile-view'); if(!el) return;
+  const profiles=loadProfiles(), active=getActiveProfile();
+  const info=levelInfo(getTotalXP());
+  const goal=GOALS.find(g=>g.id===getGoal());
+  const row=(ic,tone,label,action,sub='',danger=false)=>`<button class="list-row list-row-btn${danger?' is-danger':''}" type="button" onclick="${action}">
+      <span class="icon-tile tone-${tone}">${icon(ic,{size:20})}</span>
+      <span class="list-main"><span class="list-title">${label}</span>${sub?`<span class="list-sub">${sub}</span>`:''}</span>
+      ${danger?'':icon('chevronRight',{size:18,cls:'list-chev'})}
+    </button>`;
+  el.innerHTML=`
+    <div class="view-head"><h1>Profile</h1></div>
+    <div class="profile-card">
+      ${avatarHTML(active,'avatar-xl')}
+      <div class="profile-card-main">
+        <div class="profile-card-name">${escapeHtml(active)}</div>
+        <div class="profile-card-sub">Level ${info.level} · ${escapeHtml(info.rank.name)} · ${info.total.toLocaleString()} XP</div>
+      </div>
+    </div>
+
+    <div class="section-label">${profiles.length>1?'Profiles on this device':'Profile'}</div>
+    <div class="list-card">
+      ${profiles.map(name=>{
+        const safe=escapeJsAttr(name), isActive=name===active;
+        return `<div class="list-row profile-row${isActive?' is-current':''}">
+          <button class="profile-row-main" type="button" onclick="switchProfile('${safe}')" ${isActive?'aria-current="true"':''}>
+            ${avatarHTML(name,'avatar-sm')}
+            <span class="list-main"><span class="list-title">${escapeHtml(name)}</span>${isActive?'<span class="list-sub">Active</span>':''}</span>
+          </button>
+          <button class="icon-btn" type="button" onclick="openRenameModal('${safe}')" aria-label="Rename ${escapeHtml(name)}">${icon('pencil',{size:18})}</button>
+          ${profiles.length>1?`<button class="icon-btn" type="button" onclick="deleteProfile('${safe}')" aria-label="Delete ${escapeHtml(name)}">${icon('x',{size:18})}</button>`:''}
+        </div>`;
+      }).join('')}
+      ${row('userPlus','muted','Add a profile','openProfileModal()','For someone else training on this device')}
+    </div>
+
+    <div class="section-label">Training</div>
+    <div class="list-card">
+      ${row('target','accent','Goal','openGoalModal()',goal?escapeHtml(goal.label):'Not set')}
+      ${row('sliders','info','Training preferences','openPrefsModal()','Equipment, cardio level, exercises to avoid')}
+      ${row('scale','mint','Body weight','openBWModal()')}
+      ${row('calculator','purple','Plate & 1RM calculator','openPlateModal()')}
+    </div>
+
+    <div class="section-label">Account</div>
+    <div class="list-card">
+      ${row('shield','gold','Account & sign-in','openAccountModal()','Linked sign-in methods, delete account')}
+      ${row('logOut','danger','Sign out','logout()','',true)}
+    </div>`;
 }
 let _renameTarget=null;
 function openRenameModal(name){
-  closeProfileDropdown(); _renameTarget=name;
+  _renameTarget=name;
   const m=document.getElementById('rename-modal'),i=document.getElementById('rename-input'),e=document.getElementById('rename-error');
   i.value=name; i.classList.remove('error'); e.style.display='none'; m.style.display='flex';
   setTimeout(()=>{i.select();i.focus()},60);
@@ -107,7 +136,7 @@ function confirmRename(){
   if(dk){localStorage.setItem(dislikedKey(newName),dk);localStorage.removeItem(dislikedKey(oldName))}
   p[p.indexOf(oldName)]=newName; saveProfiles(p);
   if(getActiveProfile()===oldName) setActiveProfile(newName);
-  closeRenameModal(); renderProfileSelector(); renderWeekGrid(); renderDetail();
+  closeRenameModal(); renderWeekGrid(); renderDetail(); renderCurrentView();
 }
 // ── Plate calculator ──────────────────────────────────────────────────────────
 function openPlateModal(){

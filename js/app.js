@@ -1,20 +1,30 @@
 // ── Boot, auth, hydration, view routing, date utils, notifications ──────────────────────────────────────────────
 
 // ── View switcher ─────────────────────────────────────────────────────────────
-function currentView(){
-  if(document.getElementById('dashboard-view').style.display!=='none') return 'dashboard';
-  if(document.getElementById('history-view').style.display!=='none') return 'history';
-  return 'log';
-}
+// Tabs (bottom bar): Home · Progress · ▶ Workout · History · Profile.
+// 'log' is the workout logger behind the raised centre button; 'dashboard' is Progress.
+const VIEWS=['home','dashboard','log','history','profile'];
+let _currentView='home';
+function currentView(){ return _currentView; }
 function showView(view){
-  document.getElementById('log-view').style.display=view==='log'?'block':'none';
-  document.getElementById('dashboard-view').style.display=view==='dashboard'?'block':'none';
-  document.getElementById('history-view').style.display=view==='history'?'block':'none';
-  document.getElementById('btn-log').classList.toggle('active',view==='log');
-  document.getElementById('btn-dash').classList.toggle('active',view==='dashboard');
-  document.getElementById('btn-hist').classList.toggle('active',view==='history');
-  if(view==='history') renderHistory();
-  if(view==='dashboard') renderDashboard();
+  if(!VIEWS.includes(view)) view='home';
+  const changed=view!==_currentView;
+  _currentView=view;
+  VIEWS.forEach(v=>{
+    const el=document.getElementById(v+'-view'); if(el) el.style.display=v===view?'block':'none';
+    const tab=document.getElementById('nav-'+v);
+    if(tab){ tab.classList.toggle('active',v===view); if(v===view) tab.setAttribute('aria-current','page'); else tab.removeAttribute('aria-current'); }
+  });
+  renderCurrentView();
+  if(changed) window.scrollTo(0,0);
+}
+// Re-render whichever tab is showing (after a profile switch, goal change…).
+function renderCurrentView(){
+  const v=_currentView;
+  if(v==='home') renderHome();
+  else if(v==='history') renderHistory();
+  else if(v==='dashboard') renderDashboard();
+  else if(v==='profile') renderProfileView();
 }
 // ── Utilities ─────────────────────────────────────────────────────────────────
 function formatDate(iso){
@@ -37,6 +47,7 @@ function initApp(){
   document.getElementById('deload-banner').style.display=isDeload()?'':'none';
   renderWeekGrid();
   renderDetail();
+  showView('home');
   initNotifications();
 }
 // ── Auth ──────────────────────────────────────────────────────────────────────
@@ -98,7 +109,6 @@ async function _hydrateAndLaunch(){
 function logout(){
   apiLogout(); // must run before clearAuthToken() — it needs the current token to revoke it
   clearAuthToken();
-  closeProfileDropdown();
   document.getElementById('app').style.display = 'none';
   showAuthScreen();
 }
@@ -189,7 +199,5 @@ function updateReminderTime(t){
 }
 _boot();
 document.addEventListener('click',e=>{
-  const sel=document.getElementById('profile-selector');
-  if(sel&&!sel.contains(e.target)) closeProfileDropdown();
   if(!e.target.closest('.ex-controls')) closeExMenus();
 });
