@@ -7,7 +7,7 @@ function renderExerciseProgressSection(){
     ${['All',...muscles].map(m=>{
       const active=m==='All'?!_progressMuscle:_progressMuscle===m;
       const col=m==='All'?'var(--accent)':(MUSCLE_COLORS[m]||'#888');
-      const style=active?`background:${col};color:#fff;border-color:${col}`:`color:${col};border-color:${col}`;
+      const style=active?`background:${col};color:#0E1020;border-color:${col}`:`color:${col};border-color:${col}`;
       const arg=m==='All'?'null':`'${m}'`;
       return`<button class="muscle-filter-tab" style="${style}" onclick="setProgressMuscle(${arg})">${m}</button>`;
     }).join('')}

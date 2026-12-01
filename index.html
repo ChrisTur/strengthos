@@ -2,12 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="StrengthOS">
-  <meta name="theme-color" content="#0f0f0f">
-  <title>StrengthOS</title>
+  <meta name="theme-color" content="#0E1020">
+  <title>strengthOS</title>
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <link rel="manifest" href="/manifest.json">
 </head>
@@ -43,7 +45,7 @@
 <div id="onboarding" style="display:none">
   <!-- Step 1: Name -->
   <div class="ob-card" id="ob-step-1">
-    <div class="ob-logo">⚡StrengthOS</div>
+    <div class="ob-logo">strength<span>OS</span></div>
     <h2 class="ob-title">Welcome! Let's build your profile.</h2>
     <p class="ob-sub">What should we call you?</p>
     <input type="text" class="ob-input" id="ob-name-input" placeholder="Your name"
@@ -58,7 +60,7 @@
     <h2 class="ob-title">Which sounds most like you?</h2>
     <p class="ob-sub">We'll build your starting plan around your answer.</p>
     <div class="ob-programs" id="ob-program-grid"></div>
-    <button class="ob-btn" id="ob-program-btn" disabled onclick="obNext(3)">Continue →</button>
+    <div class="ob-sticky-cta"><button class="ob-btn" id="ob-program-btn" disabled onclick="obNext(3)">Continue →</button></div>
   </div>
 
   <!-- Step 3: Configure (content rendered by JS based on program type) -->
@@ -379,70 +381,39 @@
   </div>
 </div>
 
-<!-- ── Header ── -->
-<div class="header">
-  <div>
-    <div class="header-title">StrengthOS</div>
-    <button class="xp-badge" id="xp-badge" type="button" onclick="showView('dashboard')" aria-label="Your level — open Progress"></button>
-  </div>
-  <div class="header-right">
-    <!-- Profile selector -->
-    <div class="profile-selector" id="profile-selector">
-      <button class="profile-btn" id="profile-btn" onclick="toggleProfileDropdown()">
-        <span>👤</span>
-        <span id="profile-name-display">…</span>
-        <span class="profile-caret">▾</span>
-      </button>
-      <div class="profile-dropdown" id="profile-dropdown" style="display:none">
-        <div id="profile-list"></div>
-        <div class="profile-divider"></div>
-        <div class="profile-option profile-new" onclick="toggleTheme()" id="theme-btn">🌙 Dark mode</div>
-        <div class="profile-option profile-new" onclick="openGoalModal()">🎯 Set goal</div>
-        <div class="profile-option profile-new" onclick="openPrefsModal()">⚙️ Training preferences</div>
-        <div class="profile-option profile-new" onclick="openProfileModal()">+ New profile</div>
-        <div class="profile-divider"></div>
-        <div class="profile-option profile-new" onclick="openAccountModal()">🔐 Account &amp; sign-in</div>
-        <div class="profile-option profile-new" onclick="logout()" style="color:var(--red)">Sign out</div>
-      </div>
-    </div>
-    <!-- Primary view stays a direct action; secondary views tuck behind a menu -->
-    <button class="btn active" id="btn-log" onclick="showView('log')">📝 Log</button>
-    <div class="ex-controls">
-      <button class="ex-kebab-btn" onclick="event.stopPropagation();toggleExMenu('nav')" title="More views">☰</button>
-      <div class="ex-menu" id="ex-menu-nav">
-        <button id="btn-dash" onclick="closeExMenus();showView('dashboard')">📈 Progress</button>
-        <button id="btn-hist" onclick="closeExMenus();showView('history')">🕐 History</button>
-      </div>
-    </div>
-  </div>
-</div>
+<!-- HOME VIEW (js/home.js) -->
+<main id="home-view" class="view"></main>
 
 <!-- LOG VIEW -->
-<div id="log-view">
+<div id="log-view" class="view" style="display:none">
+  <div class="view-head view-head-row"><h1>Workout</h1></div>
   <div id="deload-banner" class="deload-banner" style="display:none">
     ⚡ Deload week active — aim for ~60% of normal weights, prioritise form and recovery.
     <button class="btn btn-sm" onclick="toggleDeload()" style="white-space:nowrap">Turn off</button>
   </div>
   <div class="week-nav">
-    <button class="btn btn-sm btn-icon" onclick="changeWeek(-1)" title="Previous week">‹</button>
+    <button class="btn btn-sm btn-icon" onclick="changeWeek(-1)" title="Previous week" aria-label="Previous week"><i data-icon="chevronLeft" data-size="18"></i></button>
     <span class="week-nav-label" id="week-nav-label"></span>
+    <button class="btn btn-sm btn-icon" onclick="changeWeek(1)" title="Next week" aria-label="Next week"><i data-icon="chevronRight" data-size="18"></i></button>
+    <span class="week-nav-spacer"></span>
     <button class="btn btn-sm btn-today" onclick="jumpToToday()" title="Go to today">Today</button>
-    <button class="btn btn-sm" onclick="openScheduleModal()" title="Edit this week's workout schedule">Edit</button>
-    <button class="btn btn-sm" onclick="openWeekPlanModal()" title="Plan exercises for the whole week">📋 Plan</button>
-    <button class="btn btn-sm btn-icon" onclick="changeWeek(1)" title="Next week">›</button>
-    <button class="btn btn-sm btn-icon" id="week-collapse-btn" onclick="toggleWeekGridCollapsed()" title="Collapse calendar">▾</button>
+    <button class="btn btn-sm" onclick="openScheduleModal()" title="Edit this week's workout schedule"><i data-icon="calendar" data-size="16"></i> Edit</button>
+    <button class="btn btn-sm" onclick="openWeekPlanModal()" title="Plan exercises for the whole week"><i data-icon="clipboard" data-size="16"></i> Plan</button>
+    <button class="btn btn-sm btn-icon" id="week-collapse-btn" onclick="toggleWeekGridCollapsed()" title="Collapse calendar" aria-label="Collapse calendar"><i data-icon="chevronDown" data-size="18"></i></button>
   </div>
   <div class="week-grid" id="week-grid"></div>
   <div class="detail" id="detail-panel"></div>
 </div>
 
 <!-- DASHBOARD VIEW -->
-<div id="dashboard-view">
+<div id="dashboard-view" class="view" style="display:none">
+  <div class="view-head"><h1>Progress</h1></div>
   <div id="dash-content"></div>
 </div>
 
 <!-- HISTORY VIEW -->
-<div id="history-view">
+<div id="history-view" class="view" style="display:none">
+  <div class="view-head"><h1>History</h1></div>
   <div class="hist-filters">
     <span class="hist-filter-label">Filter:</span>
     <select class="hist-select" id="hist-day-filter" onchange="renderHistory()">
@@ -453,16 +424,29 @@
       <option value="asc">Oldest first</option>
     </select>
     <div style="flex:1"></div>
-    <button class="btn btn-sm" onclick="exportCSV()">⬇ CSV</button>
-    <button class="btn btn-sm" onclick="exportJSON()">⬇ Backup</button>
-    <button class="btn btn-sm" onclick="openImportModal()">⬆ Restore</button>
+    <button class="btn btn-sm" onclick="exportCSV()"><i data-icon="download" data-size="16"></i> CSV</button>
+    <button class="btn btn-sm" onclick="exportJSON()"><i data-icon="download" data-size="16"></i> Backup</button>
+    <button class="btn btn-sm" onclick="openImportModal()"><i data-icon="upload" data-size="16"></i> Restore</button>
   </div>
   <div id="history-list"></div>
 </div>
 
+<!-- PROFILE VIEW (renderProfileView in js/profile.js) -->
+<div id="profile-view" class="view" style="display:none"></div>
+
+<!-- Bottom tab bar -->
+<nav class="tabbar" aria-label="Main">
+  <button class="tab" id="nav-home" type="button" onclick="showView('home')"><i data-icon="home" data-size="24"></i><span>Home</span></button>
+  <button class="tab" id="nav-dashboard" type="button" onclick="showView('dashboard')"><i data-icon="chart" data-size="24"></i><span>Progress</span></button>
+  <button class="tab tab-start" id="nav-log" type="button" onclick="openTodayWorkout()" aria-label="Workout"><span class="tab-start-btn"><i data-icon="play" data-size="28"></i></span></button>
+  <button class="tab" id="nav-history" type="button" onclick="showView('history')"><i data-icon="history" data-size="24"></i><span>History</span></button>
+  <button class="tab" id="nav-profile" type="button" onclick="showView('profile')"><i data-icon="user" data-size="24"></i><span>Profile</span></button>
+</nav>
+
 </div><!-- #app -->
 
   <script src="js/data.js"></script>
+  <script src="js/icons.js"></script>
   <script src="js/storage.js"></script>
   <script src="js/api.js"></script>
   <script src="js/profile.js"></script>
@@ -472,11 +456,13 @@
   <script src="js/workout-session.js"></script>
   <script src="js/sortable.js"></script>
   <script src="js/xp.js"></script>
+  <script src="js/home.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/progress.js"></script>
   <script src="js/history.js"></script>
   <script src="js/import-export.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/app.js"></script>
+  <script>hydrateIcons();</script>
 </body>
 </html>

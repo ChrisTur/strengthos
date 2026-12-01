@@ -2,10 +2,10 @@
 // scripts/stamp-sw.js at Netlify build time, so every deploy gets a distinct
 // cache name without anyone needing to remember to bump it by hand.
 const CACHE = 'strengthos-__BUILD_ID__';
-const ASSETS = ['/', '/index.html', '/css/style.css', '/js/data.js', '/js/storage.js', '/js/api.js',
+const ASSETS = ['/', '/index.html', '/css/style.css', '/js/data.js', '/js/icons.js', '/js/storage.js', '/js/api.js',
   '/js/profile.js', '/js/onboarding.js', '/js/exercise-picker.js', '/js/week-plan.js',
   '/js/workout-session.js', '/js/dashboard.js', '/js/progress.js', '/js/history.js',
-  '/js/import-export.js', '/js/sortable.js', '/js/xp.js', '/js/auth.js', '/js/app.js'];
+  '/js/import-export.js', '/js/sortable.js', '/js/xp.js', '/js/home.js', '/js/auth.js', '/js/app.js', '/fonts/inter-latin.woff2', '/fonts/space-grotesk-latin.woff2'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS).catch(()=>{})));
