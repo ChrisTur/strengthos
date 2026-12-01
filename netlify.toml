@@ -1,5 +1,7 @@
 [build]
-  command = "node scripts/stamp-sw.js"
+  # migrate.js applies schema.sql on production deploys only (see the script);
+  # previews and branch deploys skip it.
+  command = "node scripts/stamp-sw.js && node scripts/migrate.js --deploy"
   publish = "."
   functions = "netlify/functions"
 
